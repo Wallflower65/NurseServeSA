@@ -14,6 +14,25 @@ export type Facility = {
   isApproved: boolean;
 };
 
+/** One row of the public directory (a facility plus its review statistics). */
+export type DirectoryFacility = {
+  id: string;
+  slug: string;
+  name: string;
+  province: Province;
+  district: string;
+  facilityType: FacilityType;
+  postPriority: PostPriority;
+  reviewCount: number;
+  // Averages are null until a facility has 3+ approved reviews (small-sample honesty)
+  avgOverall: number | null;
+  avgLearning: number | null;
+  avgSupport: number | null;
+  avgSafety: number | null;
+  avgWorkload: number | null;
+  typicalAccommodation: Accommodation | null;
+};
+
 /**
  * What a VISITOR may see. Deliberately has NO reviewerName and NO reviewerContact:
  * if public UI code tries to use them, TypeScript refuses to compile.
