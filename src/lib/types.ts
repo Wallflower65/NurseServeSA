@@ -1,32 +1,8 @@
-export type Rating = 1 | 2 | 3 | 4 | 5;
+// src/lib/types.ts
+// Shapes of data. The value lists and their types live in domain.ts.
+import type { Accommodation, FacilityType, PostPriority, Province, Rating } from './domain';
 
-export type Province =
-  | 'Western Cape'
-  | 'Gauteng'
-  | 'Eastern Cape'
-  | 'KwaZulu-Natal'
-  | 'Limpopo'
-  | 'Mpumalanga'
-  | 'Free State'
-  | 'North West'
-  | 'Northern Cape';
-
-export type FacilityType =
-  | 'District Hospital'
-  | 'Regional Hospital'
-  | 'Tertiary / Central Hospital'
-  | 'Community Day Centre (CDC)'
-  | 'Community Health Centre (CHC)'
-  | 'Primary Healthcare Clinic';
-
-export type PostPriority = 'Rural' | 'Peri-Urban' | 'Urban';
-
-export type Accommodation =
-  | 'Provided on-site (Good)'
-  | 'Provided on-site (Basic)'
-  | 'Off-site hospital quarters'
-  | 'Must arrange private rental'
-  | 'Not recommended';
+export type { Accommodation, FacilityType, PostPriority, Province, Rating };
 
 export type Facility = {
   id: string;
@@ -38,6 +14,10 @@ export type Facility = {
   isApproved: boolean;
 };
 
+/**
+ * What a VISITOR may see. Deliberately has NO reviewerName and NO reviewerContact:
+ * if public UI code tries to use them, TypeScript refuses to compile.
+ */
 export type PublicReview = {
   id: string;
   facilityId: string;
@@ -54,5 +34,6 @@ export type PublicReview = {
   biggestChallenge: string;
   additionalNotes?: string;
   voiceNoteUrl?: string;
-  createdAt: 
+  createdAt: string;
+  isOlder: boolean; // true when the review is over 12 months old
 };
