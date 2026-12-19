@@ -67,6 +67,7 @@ export function makeReviewSchema(now: Date = new Date()) {
       .optional()
       .or(z.literal('').transform(() => undefined)),
     reviewerName: optionalText(120),
+    consent: z.literal('on', { error: 'Please confirm you agree before submitting' }),
     reviewerContact: z
       .string({ error: 'A contact is required for verification' })
       .trim()
@@ -74,6 +75,26 @@ export function makeReviewSchema(now: Date = new Date()) {
       .refine((v) => normaliseContact(v) !== null, 'Enter a valid email or South African phone number')
       .transform((v) => normaliseContact(v) as string),
   });
+}
+
+/** The only form fields we ever echo back to the browser when a submission is rejected. */
+export const ECHO_FIELDS = [
+  'facilityId', 'placementYear', 'overallRating', 'learningOppsRating', 'seniorSupportRating',
+  'safetyFacilityRating', 'workloadRating', 'accommodationProvided', 'departmentsRotated',
+  'wishIKnew', 'bestThing', 'biggestChallenge', 'additionalNotes', 'reviewerName', 'reviewerContact', 'consent',
+] as const;
+
+/**
+ * Lets the form refill itself after an error. We copy ONLY known fields, ONLY strings, and never
+ * the captcha token, so nothing unexpected is ever sent back.
+ */
+export function pickFormValues(raw: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of ECHO_FIELDS) {
+    const v = raw[key];
+    if (typeof v === 'string') out[key] = v.slice(0, 2100);
+  }
+  return out;
 }
 
 export type ReviewSubmission = z.infer<ReturnType<typeof makeReviewSchema>>;

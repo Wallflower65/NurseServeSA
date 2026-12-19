@@ -1,7 +1,9 @@
 'use server';
-// src/app/actions/submit-review.ts
+// src/actions/submit-review.ts
 // The ONLY door through which a review enters the system.
 // Order matters: cheapest checks first, the database write last.
+// Field validation runs BEFORE the captcha check, because a captcha token can only be used once:
+// a typo in one field must not force the person to solve the captcha again.
 
 import { headers } from 'next/headers';
 import { z } from 'zod';
@@ -10,7 +12,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getClientIp, hashKey } from '@/lib/security/request';
 import { verifyTurnstile } from '@/lib/security/turnstile';
 import { screenReview } from '@/lib/moderation/screen';
-import { makeReviewSchema, toDbPayload } from '@/lib/validation/review';
+import { makeReviewSchema, pickFormValues, toDbPayload } from '@/lib/validation/review';
 
 export type SubmitReviewResult =
   | { ok: true }
@@ -19,19 +21,20 @@ export type SubmitReviewResult =
       code: 'invalid' | 'captcha_failed' | 'rate_limited' | 'duplicate' | 'server_error';
       message: string;
       fieldErrors?: Record<string, string[] | undefined>;
+      values: Record<string, string>; // what the person typed, so the form can refill itself
     };
-
-const fail = (
-  code: Extract<SubmitReviewResult, { ok: false }>['code'],
-  message: string,
-  fieldErrors?: Record<string, string[] | undefined>,
-): SubmitReviewResult => ({ ok: false, code, message, fieldErrors });
 
 export async function submitReview(
   _previous: SubmitReviewResult | null,
   formData: FormData,
 ): Promise<SubmitReviewResult> {
   const raw = Object.fromEntries(formData);
+  const values = pickFormValues(raw);
+  const fail = (
+    code: Extract<SubmitReviewResult, { ok: false }>['code'],
+    message: string,
+    fieldErrors?: Record<string, string[] | undefined>,
+  ): SubmitReviewResult => ({ ok: false, code, message, fieldErrors, values });
 
   // 1. Honeypot: a hidden field real people never fill. Bots do.
   //    We pretend it worked so the bot learns nothing.
@@ -53,18 +56,18 @@ export async function submitReview(
   }
   if (!ipCheck.data) return fail('rate_limited', 'Too many submissions from your network. Please try again later.');
 
-  // 3. Human check
-  const token = String(raw['cf-turnstile-response'] ?? '');
-  if (!(await verifyTurnstile(token, env.TURNSTILE_SECRET_KEY, ip))) {
-    return fail('captcha_failed', 'We could not verify you are human. Please refresh and try again.');
-  }
-
-  // 4. Validate every field
+  // 3. Validate every field (does NOT use up the captcha)
   const parsed = makeReviewSchema().safeParse(raw);
   if (!parsed.success) {
     return fail('invalid', 'Please fix the highlighted fields.', z.flattenError(parsed.error).fieldErrors);
   }
   const review = parsed.data;
+
+  // 4. Human check
+  const token = String(raw['cf-turnstile-response'] ?? '');
+  if (!(await verifyTurnstile(token, env.TURNSTILE_SECRET_KEY, ip, env.TURNSTILE_VERIFY_URL))) {
+    return fail('captcha_failed', 'We could not verify you are human. Please wait for the check to finish and try again.');
+  }
 
   // 5. Per-person limit (3 a day), keyed by a hash of the normalised contact
   const contactCheck = await supabase.rpc('check_rate_limit', {

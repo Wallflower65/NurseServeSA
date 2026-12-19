@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeReviewSchema, normaliseContact, toDbPayload } from './review';
+import { makeReviewSchema, normaliseContact, pickFormValues, toDbPayload } from './review';
 
 const NOW = new Date('2026-12-18T10:00:00Z');
 const schema = makeReviewSchema(NOW);
@@ -21,6 +21,7 @@ const valid = {
   voiceNoteUrl: '',
   reviewerName: 'Sr Thato',
   reviewerContact: '082 123 4567',
+  consent: 'on',
 };
 
 describe('normaliseContact', () => {
@@ -95,5 +96,32 @@ describe('review schema', () => {
     expect(p.reviewer_contact).toBe('+27821234567');
     expect(p.screening_flags).toEqual(['named_individual']);
     expect(p.additional_notes).toBeNull();
+  });
+});
+
+describe('consent and form refill', () => {
+  it('rejects a submission without consent', () => {
+    const { consent: _omit, ...withoutConsent } = valid;
+    expect(schema.safeParse(withoutConsent).success).toBe(false);
+    expect(schema.safeParse({ ...valid, consent: 'yes' }).success).toBe(false);
+  });
+
+  it('echoes back only known string fields, never the captcha token or unknown keys', () => {
+    const echoed = pickFormValues({
+      ...valid,
+      'cf-turnstile-response': 'SECRET-TOKEN',
+      website: 'bot',
+      evil: 'x',
+      placementYear: 2026, // not a string, so dropped
+    });
+    expect(echoed.wishIKnew).toBe(valid.wishIKnew);
+    expect(Object.keys(echoed)).not.toContain('cf-turnstile-response');
+    expect(Object.keys(echoed)).not.toContain('website');
+    expect(Object.keys(echoed)).not.toContain('evil');
+    expect(echoed.placementYear).toBeUndefined();
+  });
+
+  it('caps the length of echoed values', () => {
+    expect(pickFormValues({ wishIKnew: 'x'.repeat(99999) }).wishIKnew.length).toBe(2100);
   });
 });

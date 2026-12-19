@@ -3,12 +3,17 @@
 // claims to have is worthless until Cloudflare confirms it.
 import 'server-only';
 
-export async function verifyTurnstile(token: string, secret: string, ip: string | null): Promise<boolean> {
+export async function verifyTurnstile(
+  token: string,
+  secret: string,
+  ip: string | null,
+  verifyUrl = 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+): Promise<boolean> {
   if (!token) return false;
   const body = new URLSearchParams({ secret, response: token });
   if (ip) body.set('remoteip', ip);
   try {
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    const res = await fetch(verifyUrl, {
       method: 'POST',
       body,
       signal: AbortSignal.timeout(5000),
