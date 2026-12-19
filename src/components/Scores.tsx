@@ -10,23 +10,49 @@ export function reviewCountLabel(count: number): string {
   return count === 1 ? '1 review' : `${count} reviews`;
 }
 
-/** Overall score for a card. Averages stay hidden until there are 3+ reviews, and we say so. */
+const barColor = (v: number) => (v >= 4 ? 'bg-leaf-500' : v >= 3 ? 'bg-gold-400' : 'bg-crimson-600');
+
+/** Five small segments. In EVERY category a higher score is better (5 = best). */
+export function ScoreMeter({ value, label }: { value: number | null; label: string }) {
+  const filled = value === null ? 0 : Math.round(value);
+  const spoken = value === null ? 'not enough reviews yet' : `${value.toFixed(1)} out of 5`;
+  return (
+    <span role="img" aria-label={`${label}: ${spoken}`} className="flex gap-1">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span
+          key={i}
+          className={`h-2 w-full rounded-full ${value !== null && i <= filled ? barColor(value) : 'bg-sand'}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** Overall score on a card. Averages stay hidden until 3+ reviews, and the card says so. */
 export function OverallBadge({ facility }: { facility: DirectoryFacility }) {
   if (facility.avgOverall !== null) {
     return (
-      <p className="text-sm text-slate-700">
-        <span className="font-bold text-slate-900">{formatScore(facility.avgOverall)}</span>
-        <span className="text-slate-500"> / 5 overall</span>
-        <span className="text-slate-500"> · based on {reviewCountLabel(facility.reviewCount)}</span>
-      </p>
+      <div>
+        <ScoreMeter value={facility.avgOverall} label="Overall" />
+        <p className="mt-2 text-sm text-ink-800">
+          <span className="font-display text-lg font-extrabold text-ink-900">{formatScore(facility.avgOverall)}</span>
+          <span className="text-ink-500"> / 5 · {reviewCountLabel(facility.reviewCount)}</span>
+        </p>
+      </div>
     );
   }
-  if (facility.reviewCount === 0) {
-    return <p className="text-sm font-medium text-rose-800">Be the first to share an experience</p>;
-  }
   return (
-    <p className="text-sm text-slate-600">
-      {reviewCountLabel(facility.reviewCount)} · <span className="text-slate-500">average shown from 3 reviews</span>
-    </p>
+    <div>
+      <ScoreMeter value={null} label="Overall" />
+      <p className="mt-2 text-sm">
+        {facility.reviewCount === 0 ? (
+          <span className="font-semibold text-crimson-700">Be the first to share an experience</span>
+        ) : (
+          <span className="text-ink-800">
+            {reviewCountLabel(facility.reviewCount)} <span className="text-ink-500">· score appears at 3 reviews</span>
+          </span>
+        )}
+      </p>
+    </div>
   );
 }

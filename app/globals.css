@@ -1,26 +1,64 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---------------------------------------------------------------
+   NurseServe SA design tokens
+   Ink navy + SANC maroon (from the logo) + gold beacon + leaf green,
+   on warm paper. Province colours live in src/lib/ui/provinces.ts.
+   --------------------------------------------------------------- */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink-950: #060b1a;
+  --color-ink-900: #0a1330;
+  --color-ink-800: #101c42;
+  --color-ink-700: #1b2a5e;
+  --color-ink-500: #4a5a8a;
+
+  --color-crimson-50: #fff1f3;
+  --color-crimson-100: #ffe3e8;
+  --color-crimson-200: #fdc6d1;
+  --color-crimson-600: #be123c;
+  --color-crimson-700: #9f1239;
+  --color-crimson-800: #881337;
+  --color-crimson-900: #6b0f2e;
+
+  --color-gold-300: #fbd77a;
+  --color-gold-400: #f5b82e;
+  --color-gold-500: #e0a010;
+  --color-gold-600: #b9800a;
+
+  --color-leaf-50: #e8f8f1;
+  --color-leaf-500: #12a06a;
+  --color-leaf-600: #0c8556;
+
+  --color-paper: #fbf8f3;
+  --color-sand: #f1eadf;
+  --color-line: #e6dfd2;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink-900); }
+  :focus-visible { outline: 2px solid var(--color-crimson-700); outline-offset: 2px; border-radius: 6px; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Subtle dot grid for the hero */
+.bg-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* The heartbeat line draws itself once on load */
+@keyframes pulse-draw { from { stroke-dashoffset: 1400; } to { stroke-dashoffset: 0; } }
+.pulse-line { stroke-dasharray: 1400; animation: pulse-draw 2.6s ease-out 0.2s forwards; stroke-dashoffset: 1400; }
+
+@keyframes shimmer { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+.skeleton { background: var(--color-sand); animation: shimmer 1.6s ease-in-out infinite; border-radius: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .pulse-line { animation: none; stroke-dashoffset: 0; }
+  .skeleton { animation: none; }
 }
